@@ -1,0 +1,12 @@
+m-plus-rounded-1c-kana-400.woff2
+  A kana-only subset of M PLUS Rounded 1c Regular (hiragana, katakana,
+  halfwidth katakana, and nearby punctuation). Created for this app so the
+  download stays small. The font is still licensed under the SIL Open Font
+  License. Full license: OFL-MPLUSRounded1c.txt
+  Copyright 2016 The Rounded M+ Project Authors.
+
+jua-korean-400-normal.woff2
+jua-latin-400-normal.woff2
+  Unmodified Jua files from the BM JUA project, SIL Open Font License.
+  Full license: OFL-Jua.txt
+  Copyright 2018 The BM JUA Project Authors.
