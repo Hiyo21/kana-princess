@@ -269,9 +269,6 @@ export function App() {
 
   return (
     <div className="app">
-      <div className="turn-overlay" role="dialog" aria-label="세로로 돌려 줘">
-        <p>세로로 돌려 줘</p>
-      </div>
       {showTop && (
         <header className="topbar">
           {screen !== 'home' ? (

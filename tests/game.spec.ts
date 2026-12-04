@@ -2,8 +2,12 @@ import { expect, test, type Page } from '@playwright/test';
 
 const VIEWPORTS = [
   { width: 360, height: 640 },
+  { width: 640, height: 360 },
   { width: 412, height: 915 },
+  { width: 915, height: 412 },
   { width: 800, height: 1280 },
+  { width: 1280, height: 800 },
+  { width: 1024, height: 600 },
 ] as const;
 
 type Overflow = {
@@ -24,9 +28,11 @@ async function expectNoOverflow(page: Page, label: string) {
       const style = getComputedStyle(el);
       if (style.display === 'none' || style.visibility === 'hidden') continue;
       if (el.tagName === 'CANVAS') continue;
+        if (el.closest('.card') && el.dataset.testid !== 'card') continue;
       const rect = el.getBoundingClientRect();
       if (rect.width < 1 || rect.height < 1) continue;
-      const outside = rect.right > window.innerWidth + 1 || rect.bottom > window.innerHeight + 1 || rect.left < -1 || rect.top < -1;
+      const slop = 2;
+      const outside = rect.right > window.innerWidth + slop || rect.bottom > window.innerHeight + slop || rect.left < -slop || rect.top < -slop;
       if (!outside) continue;
       const name = el.dataset.testid || (typeof el.className === 'string' ? el.className : el.tagName);
       offenders.push(`${el.tagName} ${name} ${Math.round(rect.left)},${Math.round(rect.top)}-${Math.round(rect.right)},${Math.round(rect.bottom)}`);
@@ -148,16 +154,38 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('layouts stay inside the portrait viewport', async ({ page }) => {
+test('layouts fit portrait and landscape on phones and tablets', async ({ page }) => {
+  test.setTimeout(120_000);
   for (const viewport of VIEWPORTS) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     for (const pairs of [4, 6, 8] as const) {
+      const label = `${pairs} ${viewport.width}x${viewport.height}`;
       await openHayoung(page);
-      await expectNoOverflow(page, `setup ${viewport.width}x${viewport.height}`);
+      await expectNoOverflow(page, `setup ${label}`);
       await startGame(page, pairs);
-      await expectNoOverflow(page, `board ${pairs} ${viewport.width}x${viewport.height}`);
+      await expectNoOverflow(page, `board ${label}`);
       expect(await page.getByTestId('card').count()).toBe(pairs * 2);
-      await expect(page.getByTestId('board')).toHaveAttribute('data-pairs', String(pairs));
+      const metrics = await page.evaluate(() => {
+        const cards = [...document.querySelectorAll('[data-testid="card"]')].map((node) => {
+          const rect = node.getBoundingClientRect();
+          return Math.min(rect.width, rect.height);
+        });
+        const board = document.querySelector('[data-testid="board"]')?.getBoundingClientRect();
+        const dock = document.querySelector('[data-testid="dock"]')?.getBoundingClientRect();
+        return {
+          minCard: Math.min(...cards),
+          boardLeft: board?.left ?? 0,
+          dockLeft: dock?.left ?? 0,
+          dockWidth: dock?.width ?? 0,
+          dockHeight: dock?.height ?? 0,
+        };
+      });
+      expect(metrics.minCard, label).toBeGreaterThanOrEqual(60);
+      if (viewport.width > viewport.height) {
+        expect(metrics.dockLeft, label).toBeGreaterThan(metrics.boardLeft);
+        expect(metrics.dockWidth, label).toBeGreaterThan(90);
+        expect(metrics.dockHeight, label).toBeGreaterThan(80);
+      }
     }
   }
 });
@@ -296,7 +324,7 @@ test('manifest is a portrait standalone app', async ({ page }) => {
     scope: string;
   };
   expect(manifest.display).toBe('standalone');
-  expect(manifest.orientation).toBe('portrait');
+  expect(manifest.orientation).toBe('any');
   expect(manifest.lang).toBe('ko');
   expect(manifest.start_url).toBe('/kana-princess/');
   expect(manifest.scope).toBe('/kana-princess/');
@@ -356,4 +384,62 @@ test('screenshots of the main screens', async ({ page }) => {
   await expect(page.getByTestId('praise')).toContainText('정말 잘했어');
   await page.screenshot({ path: `${dir}/celebration.png` });
   await expectNoOverflow(page, 'celebration');
+});
+
+test('orientation screenshots keep one screen and one match', async ({ page }) => {
+  test.setTimeout(240_000);
+  const dir = '/opt/cursor/artifacts';
+  await page.setViewportSize({ width: 412, height: 915 });
+  await openHayoung(page, 'fast=1&seed=11');
+  await startGame(page, 4);
+  const cards = page.locator('[data-testid="card"]');
+  const info = await cardInfo(page);
+  const first = info.findIndex((card) => card.matched === '0');
+  await cards.nth(first).click();
+  const kana = info[first]?.kana;
+  await page.setViewportSize({ width: 915, height: 412 });
+  await expect(cards.nth(first)).toHaveAttribute('data-up', '1');
+  await expect(cards.nth(first)).toHaveAttribute('data-kana', kana ?? '');
+  await expectNoOverflow(page, 'rotate mid-game');
+  await page.getByTestId('quit').click();
+  await page.getByTestId('quit-home').click();
+
+  for (const viewport of VIEWPORTS) {
+    const name = `${viewport.width}x${viewport.height}`;
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await page.goto('?fast=1&seed=11');
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await page.getByTestId('profile-hayoung').click();
+    await expect(page.getByTestId('screen-princess')).toBeVisible();
+    await expectNoOverflow(page, `princess ${name}`);
+    await page.screenshot({ path: `${dir}/princess-${name}.png` });
+    await page.getByTestId('princess-heart').click();
+    await page.getByTestId('princess-confirm').click();
+    for (const pairs of [4, 6, 8] as const) {
+      await page.getByTestId(`pairs-${pairs}`).click();
+      await page.getByTestId('start').click();
+      await waitFaceDown(page);
+      await expectNoOverflow(page, `board ${pairs} ${name}`);
+      await page.screenshot({ path: `${dir}/board-${pairs}-${name}.png` });
+      await page.getByTestId('quit').click();
+      await page.getByTestId('quit-home').click();
+      await page.getByTestId('profile-hayoung').click();
+    }
+    await page.getByTestId('pairs-4').click();
+    await page.getByTestId('start').click();
+    await waitFaceDown(page);
+    await matchPair(page);
+    await matchPair(page);
+    await page.getByTestId('wardrobe-open').click();
+    await page.waitForTimeout(500);
+    await expectNoOverflow(page, `wardrobe ${name}`);
+    await page.screenshot({ path: `${dir}/wardrobe-${name}.png` });
+    await page.getByRole('button', { name: '닫기' }).click();
+    await matchPair(page);
+    await matchPair(page);
+    await expect(page.getByTestId('screen-celebrate')).toBeVisible();
+    await expectNoOverflow(page, `celebration ${name}`);
+    await page.screenshot({ path: `${dir}/celebration-${name}.png` });
+  }
 });

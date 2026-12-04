@@ -33,7 +33,7 @@ export default defineConfig({
         start_url: pagesBase,
         scope: pagesBase,
         display: 'standalone',
-        orientation: 'portrait',
+        orientation: 'any',
         background_color: '#ffe8f4',
         theme_color: '#ff8fb8',
         categories: ['games', 'education'],

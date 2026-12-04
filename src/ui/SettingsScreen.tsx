@@ -53,7 +53,7 @@ export function SettingsScreen({ profiles, audioMode, defaultRows, onRename, onR
         ))}
       </div>
       {tab === 'kids' && (
-        <div className="settings-panel">
+        <div className="settings-panel kids-panel">
           {profiles.map((profile) => (
             <label key={profile.id} className="name-field">
               <span className="swatch" style={{ background: profile.color }} />

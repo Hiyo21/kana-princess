@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { KANA_BY_ID, type Kana } from '../data/kana';
 import { buildDeck, type DeckCard } from '../lib/game';
+import { CARD_GAP, CARD_MAX, estimateGrid, chooseGrid, type GridShape } from '../lib/layout';
 import type { Flags } from '../lib/flags';
 import { mulberry32 } from '../lib/random';
 import { playKanaFromTap } from '../lib/speech';
@@ -39,6 +40,8 @@ export function GameScreen({ profile, soundOn, audioMode, flags, onToggleSound, 
   const [banner, setBanner] = useState<{ kana: Kana; tick: number } | null>(null);
   const [popup, setPopup] = useState<{ text: string; tick: number } | null>(null);
   const [showNote, setShowNote] = useState(Boolean(built.note));
+  const boardRef = useRef<HTMLDivElement>(null);
+  const [grid, setGrid] = useState<GridShape>(() => estimateGrid(built.cards.length));
   const cardsRef = useRef(cards);
   const phaseRef = useRef(phase);
   const busy = useRef(false);
@@ -58,6 +61,27 @@ export function GameScreen({ profile, soundOn, audioMode, flags, onToggleSound, 
     onMatchRef.current = onMatch;
     onWinRef.current = onWin;
   }, [audioMode, cards, onMatch, onWin, phase, soundOn]);
+
+  useEffect(() => {
+    const node = boardRef.current;
+    if (!node) return;
+    const measure = () => {
+      const rect = node.getBoundingClientRect();
+      if (rect.width < 40 || rect.height < 40) return;
+      const next = chooseGrid(built.cards.length, rect.width, rect.height);
+      setGrid((current) => (current.cols === next.cols && current.rows === next.rows ? current : next));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    window.addEventListener('resize', measure);
+    window.addEventListener('orientationchange', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('orientationchange', measure);
+    };
+  }, [built.cards.length]);
 
   useEffect(() => {
     alive.current = true;
@@ -188,14 +212,26 @@ export function GameScreen({ profile, soundOn, audioMode, flags, onToggleSound, 
           그만
         </button>
       </div>
-      <div className="stage">
-        <div className="board-wrap">
+      <div className="stage" data-testid="stage">
+        <div className="board-wrap" ref={boardRef}>
           {showNote && built.note ? (
             <p className="board-note" data-testid="board-note">
               {built.note}
             </p>
           ) : null}
-          <div className={`grid grid-${built.pairs}`} data-testid="board" data-pairs={built.pairs}>
+          <div
+            className="grid"
+            data-testid="board"
+            data-pairs={built.pairs}
+            data-cols={grid.cols}
+            data-rows={grid.rows}
+            style={{
+              gridTemplateColumns: `repeat(${grid.cols}, minmax(0, 1fr))`,
+              gridTemplateRows: `repeat(${grid.rows}, minmax(0, 1fr))`,
+              maxWidth: `min(100%, ${grid.cols * CARD_MAX + (grid.cols - 1) * CARD_GAP}px)`,
+              maxHeight: `min(100%, ${grid.rows * CARD_MAX + (grid.rows - 1) * CARD_GAP}px)`,
+            }}
+          >
             {cards.map((card) => (
               <button
                 key={card.uid}
@@ -229,7 +265,7 @@ export function GameScreen({ profile, soundOn, audioMode, flags, onToggleSound, 
             </div>
           ) : null}
         </div>
-        <aside className="dock">
+        <aside className="dock" data-testid="dock">
           {popup ? (
             <div className="item-pop" data-testid="item-popup" key={popup.tick}>
               {popup.text}

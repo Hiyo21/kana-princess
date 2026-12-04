@@ -26,17 +26,19 @@ export function CelebrateScreen({ profile, onAgain, onHome }: Props) {
       <div className="celebrate-hero">
         <Princess princessId={profile.princessId} outfit={profile.outfit} testId="princess" />
       </div>
-      <h2 className="praise" data-testid="praise">
-        {profile.name}, 정말 잘했어!
-      </h2>
-      <p className="praise-sub">글자를 다 찾았구나</p>
-      <div className="duo">
-        <button type="button" className="big-btn btn-go" data-testid="again" onClick={onAgain}>
-          또 하기
-        </button>
-        <button type="button" className="big-btn" data-testid="home" onClick={onHome}>
-          처음으로
-        </button>
+      <div className="celebrate-copy">
+        <h2 className="praise" data-testid="praise">
+          {profile.name}, 정말 잘했어!
+        </h2>
+        <p className="praise-sub">글자를 다 찾았구나</p>
+        <div className="duo">
+          <button type="button" className="big-btn btn-go" data-testid="again" onClick={onAgain}>
+            또 하기
+          </button>
+          <button type="button" className="big-btn" data-testid="home" onClick={onHome}>
+            처음으로
+          </button>
+        </div>
       </div>
     </section>
   );

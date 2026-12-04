@@ -32,6 +32,7 @@ export function SetupScreen({ profile, onMode, onPairs, onBack, onToggleRow, onS
 
   return (
     <section className="screen setup-screen" data-testid="screen-setup">
+      <div className="setup-controls">
       <div className="choice-row cols-3">
         {MODES.map((mode) => (
           <button key={mode.id} type="button" className={profile.settings.mode === mode.id ? 'is-on' : ''} data-testid={`mode-${mode.id}`} aria-pressed={profile.settings.mode === mode.id} onClick={() => onMode(mode.id)}>
@@ -53,6 +54,7 @@ export function SetupScreen({ profile, onMode, onPairs, onBack, onToggleRow, onS
           </button>
         ))}
       </div>
+      </div>
       <div className="row-grid">
         {ROWS.map((row) => {
           const on = profile.settings.rows.includes(row.id);
@@ -64,6 +66,7 @@ export function SetupScreen({ profile, onMode, onPairs, onBack, onToggleRow, onS
           );
         })}
       </div>
+      <div className="setup-footer">
       <p className="toast" data-testid="setup-note">
         {note.text}
       </p>
@@ -74,6 +77,7 @@ export function SetupScreen({ profile, onMode, onPairs, onBack, onToggleRow, onS
         <button type="button" className="big-btn btn-go" data-testid="start" disabled={note.blocked} onClick={onStart}>
           시작
         </button>
+      </div>
       </div>
     </section>
   );
