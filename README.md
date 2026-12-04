@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-브라우저에서 http://127.0.0.1:43123 을 엽니다.
+브라우저에서 http://127.0.0.1:43123/kana-princess/ 을 엽니다. 주소의 `/kana-princess/`는 GitHub Pages 프로젝트 사이트와 같습니다.
 
 ```bash
 npm run build
@@ -87,11 +87,16 @@ id: a i u e o, ka ki ku ke ko, sa shi su se so, ta chi tsu te to, na ni nu ne no
 
 ### GitHub Pages
 
-`dist/`를 사이트 루트로 올립니다. 빌드가 `404.html`과 `.nojekyll`을 넣어 두어서, 프로젝트 페이지가 아닌 사용자/조직 사이트(`https://이름.github.io/`)에서 주소가 바로 열립니다.
+공개 저장소 이름은 `kana-princess`여야 합니다. Vite `base`, 매니페스트 `start_url`/`scope`, 글꼴 주소가 `/kana-princess/`로 맞춰져 있습니다.
 
-저장소 하위 주소(`https://이름.github.io/저장소/`)로 올릴 때는 `vite.config.ts`의 `base`를 `'/저장소/'`로 바꾼 뒤 다시 빌드합니다. 매니페스트의 `start_url`도 그 경로와 같아야 홈 화면 설치가 맞습니다.
+`main`에 푸시하면 `.github/workflows/pages.yml`이 빌드하고 GitHub Pages로 배포합니다. 저장소 설정에서 Pages 원본을 **GitHub Actions**로 켜 둡니다. 공개 주소는 `https://<사용자>.github.io/kana-princess/` 입니다.
 
-처음 한 번 온라인으로 열면 서비스 워커가 앱을 저장하고, 이후에는 오프라인으로도 열립니다. 매니페스트는 `display: standalone`, `orientation: portrait`입니다.
+```bash
+gh repo create kana-princess --public --source=. --remote=github --push
+gh api --method POST repos/<사용자>/kana-princess/pages -f build_type=workflow
+```
+
+빌드는 `404.html`과 `.nojekyll`도 넣습니다. 처음 한 번 온라인으로 열면 서비스 워커가 앱을 저장하고, 이후에는 오프라인으로도 열립니다. 매니페스트는 `display: standalone`, `orientation: portrait`입니다.
 
 ## 글꼴
 

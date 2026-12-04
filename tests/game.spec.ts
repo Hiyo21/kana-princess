@@ -52,7 +52,7 @@ async function choosePrincessIfNeeded(page: Page) {
 }
 
 async function openHayoung(page: Page, query = 'fast=1&seed=3') {
-  await page.goto(`/?${query}`);
+  await page.goto(query ? `?${query}` : './');
   await page.getByTestId('profile-hayoung').click();
   await expect(page.getByTestId('screen-princess').or(page.getByTestId('screen-setup'))).toBeVisible();
   await choosePrincessIfNeeded(page);
@@ -244,7 +244,7 @@ test('dress-up persists and profiles stay separate', async ({ page }) => {
 
 test('parent gate, sound test, rows, and back button', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
-  await page.goto('/?fast=1&seed=5');
+  await page.goto('?fast=1&seed=5');
   await expectNoOverflow(page, 'home');
   await solveGate(page);
   await expectNoOverflow(page, 'settings');
@@ -286,16 +286,24 @@ test('parent gate, sound test, rows, and back button', async ({ page }) => {
 });
 
 test('manifest is a portrait standalone app', async ({ page }) => {
-  const response = await page.request.get('/manifest.webmanifest');
+  const response = await page.request.get('manifest.webmanifest');
   expect(response.ok()).toBeTruthy();
-  const manifest = (await response.json()) as { display: string; orientation: string; lang: string };
+  const manifest = (await response.json()) as {
+    display: string;
+    orientation: string;
+    lang: string;
+    start_url: string;
+    scope: string;
+  };
   expect(manifest.display).toBe('standalone');
   expect(manifest.orientation).toBe('portrait');
   expect(manifest.lang).toBe('ko');
+  expect(manifest.start_url).toBe('/kana-princess/');
+  expect(manifest.scope).toBe('/kana-princess/');
 });
 
 test('works offline after the first load', async ({ page, context }) => {
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.getByTestId('screen-home')).toBeVisible();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null, undefined, { timeout: 20_000 });
   await context.setOffline(true);
@@ -306,7 +314,7 @@ test('works offline after the first load', async ({ page, context }) => {
 test('screenshots of the main screens', async ({ page }) => {
   const dir = '/opt/cursor/artifacts';
   await page.setViewportSize({ width: 412, height: 915 });
-  await page.goto('/?fast=1&seed=7&preview=4000');
+  await page.goto('?fast=1&seed=7&preview=4000');
   await expect(page.getByTestId('screen-home')).toBeVisible();
   await page.screenshot({ path: `${dir}/profile-picker.png` });
 

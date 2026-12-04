@@ -65,7 +65,7 @@ export function speakJapanese(text: string): void {
 
 export async function preloadRecordings(): Promise<void> {
   try {
-    const response = await fetch('/audio/index.json', { cache: 'no-cache' });
+    const response = await fetch(`${import.meta.env.BASE_URL}audio/index.json`, { cache: 'no-cache' });
     if (!response.ok) return;
     const contentType = response.headers.get('content-type') ?? '';
     if (contentType.includes('text/html')) return;
@@ -77,7 +77,7 @@ export async function preloadRecordings(): Promise<void> {
       const file = entry.trim().replace(/^\/+/, '').replace(/^audio\//, '');
       const match = /^([a-z]+)\.(mp3|m4a)$/i.exec(file);
       if (!match) continue;
-      recordedUrl.set(match[1].toLowerCase(), `/audio/${match[1].toLowerCase()}.${match[2].toLowerCase()}`);
+      recordedUrl.set(match[1].toLowerCase(), `${import.meta.env.BASE_URL}audio/${match[1].toLowerCase()}.${match[2].toLowerCase()}`);
     }
   } catch {
     /* offline before the list is cached, or no recordings yet */

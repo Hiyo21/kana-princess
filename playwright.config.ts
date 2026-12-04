@@ -8,7 +8,7 @@ export default defineConfig({
   workers: 1,
   reporter: [['list']],
   use: {
-    baseURL: 'http://127.0.0.1:43124',
+    baseURL: 'http://127.0.0.1:43124/kana-princess/',
     viewport: { width: 412, height: 915 },
     hasTouch: true,
     isMobile: true,

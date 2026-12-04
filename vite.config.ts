@@ -14,7 +14,10 @@ function githubPagesFallback(): Plugin {
   };
 }
 
+const pagesBase = '/kana-princess/';
+
 export default defineConfig({
+  base: pagesBase,
   plugins: [
     react(),
     VitePWA({
@@ -26,9 +29,9 @@ export default defineConfig({
         description: '히라가나와 가타카나를 익히는 공주 짝맞추기',
         lang: 'ko',
         dir: 'ltr',
-        id: '/',
-        start_url: '/',
-        scope: '/',
+        id: pagesBase,
+        start_url: pagesBase,
+        scope: pagesBase,
         display: 'standalone',
         orientation: 'portrait',
         background_color: '#ffe8f4',
@@ -43,7 +46,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,woff2,png,ico,json,txt,webmanifest}'],
         navigateFallback: 'index.html',
-        navigateFallbackDenylist: [/^\/audio\//],
+        navigateFallbackDenylist: [/^\/kana-princess\/audio\//],
       },
     }),
     githubPagesFallback(),
